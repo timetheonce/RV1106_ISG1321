@@ -1,0 +1,26 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Description: Start rkipc service at boot
+### END INIT INFO
+
+case "$1" in
+  start)
+    echo "Starting rkipc service..."
+    /oem/usr/bin/rkipc > /tmp/rkipc.log 2>&1 &
+    ;;
+  stop)
+    echo "Stopping rkipc service..."
+    killall rkipc
+    ;;
+  restart)
+    $0 stop
+    sleep 1
+    $0 start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart}"
+    exit 1
+    ;;
+esac
+
+exit 0
