@@ -1,0 +1,116 @@
+#!/bin/sh
+
+GPIO_NUM=123
+WPA_CONF="/etc/wpa_supplicant.conf"
+WIFI_SSID="TP-LINK_D989"      # Default SSID - can be overridden
+WIFI_PASSWORD="24505505"  # Default password - can be overridden
+
+echo_log() {
+    echo "[wifi-autostart] $1"
+}
+
+# Function to update wpa_supplicant.conf with new credentials
+update_wifi_config() {
+    local ssid="$1"
+    local password="$2"
+    
+    echo_log "Updating WiFi configuration with SSID: $ssid"
+    
+    # Create a backup of the original config
+    # [ -f "${WPA_CONF}" ] && cp "${WPA_CONF}" "${WPA_CONF}.backup"
+    
+    # Write new configuration
+    cat > "${WPA_CONF}" << EOF
+ctrl_interface=/var/run/wpa_supplicant
+ap_scan=1
+update_config=1
+
+network={
+        ssid="${ssid}"
+        psk="${password}"
+        key_mgmt=WPA-PSK
+}
+EOF
+    
+    # Set proper permissions
+    chmod 600 "${WPA_CONF}"
+    
+    echo_log "WiFi configuration updated"
+}
+
+# Parse command line arguments for SSID and password
+parse_wifi_credentials() {
+    # Check if SSID and password are provided as environment variables
+    if [ -n "$WIFI_SSID_OVERRIDE" ] && [ -n "$WIFI_PASSWORD_OVERRIDE" ]; then
+        WIFI_SSID="$WIFI_SSID_OVERRIDE"
+        WIFI_PASSWORD="$WIFI_PASSWORD_OVERRIDE"
+        echo_log "Using overridden WiFi credentials from environment"
+    fi
+    
+    # Check if SSID and password are provided as command line arguments
+    if [ "$2" = "--ssid" ] && [ -n "$3" ]; then
+        WIFI_SSID="$3"
+        echo_log "Using SSID from command line: $WIFI_SSID"
+    fi
+    
+    if [ "$4" = "--password" ] && [ -n "$5" ]; then
+        WIFI_PASSWORD="$5"
+        echo_log "Using password from command line"
+    fi
+    
+    # Optional: Check for a configuration file
+    if [ -f "/etc/wifi_credentials.conf" ]; then
+        . "/etc/wifi_credentials.conf"
+        echo_log "Loaded WiFi credentials from /etc/wifi_credentials.conf"
+    fi
+}
+
+case "$1" in
+    start)
+        # Parse WiFi credentials
+        parse_wifi_credentials "$@"
+        
+        # Update WiFi configuration with current SSID and password
+        update_wifi_config "$WIFI_SSID" "$WIFI_PASSWORD"
+        
+        echo_log "Exporting and setting GPIO${GPIO_NUM} high..."
+        [ ! -d "/sys/class/gpio/gpio${GPIO_NUM}" ] && echo "${GPIO_NUM}" > /sys/class/gpio/export
+        echo out > "/sys/class/gpio/gpio${GPIO_NUM}/direction"
+        echo 1 > "/sys/class/gpio/gpio${GPIO_NUM}/value"
+
+        echo_log "Starting wpa_supplicant..."
+        killall -q wpa_supplicant
+        wpa_supplicant -B -i wlan0 -c "${WPA_CONF}"
+
+        # Wait a moment for wpa_supplicant to initialize
+        sleep 2
+        
+        echo_log "Requesting IP address via udhcpc..."
+        udhcpc -i wlan0
+
+        echo_log "WiFi setup complete."
+        ;;
+    stop)
+        echo_log "Stop command received. Stopping wpa_supplicant..."
+        killall -q wpa_supplicant
+        
+        echo_log "Setting GPIO${GPIO_NUM} low..."
+        echo 0 > "/sys/class/gpio/gpio${GPIO_NUM}/value"
+        ;;
+    status)
+        echo_log "Checking WiFi status..."
+        if pgrep wpa_supplicant > /dev/null; then
+            echo_log "wpa_supplicant is running"
+            # iwconfig wlan0
+            ifconfig wlan0
+        else
+            echo_log "wpa_supplicant is not running"
+        fi
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|status} [--ssid <SSID>] [--password <PASSWORD>]"
+        echo "Environment variables: WIFI_SSID_OVERRIDE, WIFI_PASSWORD_OVERRIDE"
+        echo "Configuration file: /etc/wifi_credentials.conf"
+        exit 1
+        ;;
+esac

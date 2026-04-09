@@ -3,6 +3,8 @@
 # Description: Start rkipc service at boot
 ### END INIT INFO
 
+export LD_LIBRARY_PATH=/oem/usr/lib
+
 case "$1" in
   start)
     echo "Starting rkipc service..."

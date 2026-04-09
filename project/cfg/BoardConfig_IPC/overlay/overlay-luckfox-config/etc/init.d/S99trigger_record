@@ -1,0 +1,15 @@
+#!/bin/sh
+
+case $1 in
+    start)
+        echo "Starting GPIO Trigger Recording Service..."
+        /usr/bin/trigger_record.sh &
+        ;;
+    stop)
+        echo "Stopping GPIO Trigger Recording Service..."
+        killall trigger_record.sh
+        ;;
+    *)
+        exit 1
+        ;;
+esac

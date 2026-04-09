@@ -92,7 +92,7 @@
 	out_osc_mia1321: out-osc-mia1321 {
 		compatible = "fixed-clock";
 		clock-output-names = "out-osc-mia1321";
-		clock-frequency = <26000000>;
+		clock-frequency = <37125000>;
 		#clock-cells = <0>;
 	};
 
@@ -310,6 +310,7 @@
 
 &rkisp {
 	status = "okay";
+	rockchip,max-input = <1280 1080 120>;
 };
 
 &rkisp_vir0 {

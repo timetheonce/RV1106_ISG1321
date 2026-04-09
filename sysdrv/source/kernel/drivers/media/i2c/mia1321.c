@@ -368,25 +368,23 @@ static const struct regval mia1321_linear_120_1280x1080_regs[] = {
 	{0x012a, 0x00},
 	{REG_NULL, 0x00},
 };
-static const struct regval mia1321_linear_120_1280x720_regs[] = {
-	//input:26M
-	//size:1280*720
-	//fps:120
+static const struct regval mia1321_linear_10_1280x720_regs[] = {
+	//input:24M
+	//size:1280*1080
+	//fps:30
+	//pclk:24M
 	//mipi 2lane
+	//hts:666*4
+	//vts:1080+48+6+66
 
-	{0x011d, 0x00},
-
+	{0x011d, 0x01},
 	{0x011f, 0x00},
-
 	{0x012e, 0x02},
 	{0x012b, 0x01},
-
 	{0x00bd, 0x00},
 	{0x00bc, 0x01},
-
-	{0x00bf, 0x00},
+	{0x00bf, 0x05},
 	{0x00c0, 0x00},
-
 	{0x00cd, 0x01},
 	{0x00ce, 0x01},
 	{0x00cf, 0x00},
@@ -414,26 +412,19 @@ static const struct regval mia1321_linear_120_1280x720_regs[] = {
 	{0x0012, 0x01},
 	{0x0043, 0x03},
 	{0x003f, 0x3f},
-	{0x0041, 0xff},
+	{0x0041, 0xff},	//0x3f default: mipi single strength adjust
 	{0x00ca, 0x01},
 	{0x00e1, 0x00},
 	{0x00e2, 0x00},
 	{0x0030, 0xc0},
 	{0x012c, 0x01},
-
-	//120fps
 	{0x004a, 0x01},
-	{0x004b, 0xe0},
-	{0x004c, 0x02},
-	{0x004e, 0x01},
-	{0x0051, 0x02},
-	{0x0053, 0x02},
-
-	{0x00d0, 0x9a},
-	{0x00d1, 0x02},
-	{0x00df, 0x42},
-	{0x01c9, 0x9a},
-	{0x01ca, 0x02},
+	{0x004b, 0x60},
+	{0x00d0, 0x9a},	//fot_num 666
+	{0x00d1, 0x02},	//fot_num 666
+	{0x00df, 0x42},	//fot_line
+	{0x01c9, 0x9a},	//col_n 666(HS)
+	{0x01ca, 0x02},	//col_n 666(HS)
 	{0x0043, 0x01},
 	{0x02fd, 0x58},
 	{0x02fe, 0x42},
@@ -459,6 +450,7 @@ static const struct regval mia1321_linear_120_1280x720_regs[] = {
 	{0x012a, 0x00},
 	{0x00ce, 0x00},
 	{0x00cd, 0x01},
+
 	{0x012a, 0x01},
 	{0x012a, 0x00},
 	{REG_NULL, 0x00},
@@ -498,19 +490,19 @@ static const struct mia1321_mode supported_modes[] = {
 	},
 	{
 		.width = 1280,
-		.height = 720,
+		.height = 1080,
 		.max_fps = {
 			.numerator = 10000,
-			.denominator = 1200000,
+			.denominator = 300000,
 		},
 		.exp_def = 0x0052,
 		.hts_def = 0x0a68,
 		.vts_def = 0x04b0,
-		.bus_fmt = MEDIA_BUS_FMT_SGRBG10_1X10,
-		.reg_list = mia1321_linear_120_1280x720_regs,
+		.bus_fmt = MEDIA_BUS_FMT_SGRBG12_1X12,
+		.reg_list = mia1321_linear_10_1280x720_regs,
 		.hdr_mode = NO_HDR,
 		.vc[PAD0] = V4L2_MBUS_CSI2_CHANNEL_0,
-	},
+	}
 };
 
 static const s64 link_freq_menu_items[] = {
